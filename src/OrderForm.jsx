@@ -3,10 +3,12 @@ import { motion, AnimatePresence } from "framer-motion";
 
 /* ----------------------------- Config ----------------------------- */
 
+// Yahan aapki frontend ki API request Cloudflare ke zariye Vercel backend tak jayegi
 const API_URL = "/api/orders";
-const PAYMENT_NUMBER = "0314-3422692"; // Apna JazzCash/Easypaisa number yahan daalein
-const WHATSAPP_NUMBER = "923143422692"; // Apna WhatsApp number yahan daalein
-const CURRENCY = "$"; // change to "Rs. " if your prices are in PKR
+
+const PAYMENT_NUMBER = "0314-3422692"; // Aapka JazzCash/Easypaisa number
+const WHATSAPP_NUMBER = "923143422692"; // Aapka WhatsApp number
+const CURRENCY = "$";
 
 /* ----------------------------- Data ----------------------------- */
 
@@ -40,10 +42,6 @@ const initialData = {
   website: "",
   description: "",
   payment: "",
-  cardName: "",
-  cardNumber: "",
-  expiry: "",
-  cvc: "",
 };
 
 /* ---------------------------- Helpers ---------------------------- */
@@ -451,7 +449,7 @@ export default function OrderForm() {
   const [data, setData] = useState(initialData);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [order, setOrder] = useState(null); // order returned by the API
+  const [order, setOrder] = useState(null);
 
   const update = (key, value) => {
     setError("");
@@ -510,7 +508,7 @@ export default function OrderForm() {
         throw new Error(body.error || "Something went wrong. Please try again.");
       }
 
-      setOrder(body.order); // success screen only appears after the API confirms
+      setOrder(body.order);
     } catch (err) {
       setError(err.message);
     } finally {
