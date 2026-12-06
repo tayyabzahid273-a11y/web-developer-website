@@ -1,9 +1,8 @@
-
 {
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://web-developer-website-v3c1.vercel.app/api/:path*"
+      "destination": "https://web-developer-website-gvw9.vercel.app/api/:path*"
     },
     {
       "source": "/(.*)",
