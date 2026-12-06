@@ -5,12 +5,10 @@ import { PrismaClient } from '@prisma/client';
 const app = express();
 const prisma = new PrismaClient();
 
-app.use(cors());
+app.use(cors({ origin: '*', methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }));
 app.use(express.json());
 
-app.get('/api', (req, res) => {
-  res.send('Backend is running on Vercel! 🚀');
-});
+app.get('/api', (req, res) => res.send('Backend is running!'));
 
 app.post('/api/orders', async (req, res) => {
   try {
@@ -20,7 +18,6 @@ app.post('/api/orders', async (req, res) => {
     });
     res.status(201).json({ success: true, order: newOrder });
   } catch (error) {
-    console.error('Error:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
