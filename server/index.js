@@ -4,25 +4,16 @@ import { PrismaClient } from '@prisma/client';
 
 const app = express();
 
-// Vercel Serverless ke liye Prisma connection limit fix
-const prisma = new PrismaClient({
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL + "?connection_limit=1",
-    },
-  },
-});
+// Vercel Serverless ke liye Prisma Client
+const prisma = new PrismaClient();
 
-// Sabse simple CORS setup - sab kuch allow karein
-app.use(cors()); 
+app.use(cors());
 app.use(express.json());
 
-// Health check route
 app.get('/api', (req, res) => {
   res.send('Backend is running on Vercel! 🚀');
 });
 
-// Order creation route
 app.post('/api/orders', async (req, res) => {
   try {
     const { customerName, email, phone, service, amount } = req.body;
