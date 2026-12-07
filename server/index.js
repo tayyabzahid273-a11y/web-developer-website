@@ -5,7 +5,8 @@ const { PrismaClient } = require('@prisma/client');
 const app = express();
 const prisma = new PrismaClient();
 
-app.use(cors({ origin: '*' }));
+// CORS ko sabse simple aur open banao
+app.use(cors());
 app.use(express.json());
 
 app.get('/api', (req, res) => {
@@ -26,7 +27,6 @@ app.post('/api/orders', async (req, res) => {
     });
     res.status(201).json({ success: true, order: newOrder });
   } catch (error) {
-    console.error('Error:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
