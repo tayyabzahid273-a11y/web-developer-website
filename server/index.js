@@ -30,5 +30,6 @@ app.post('/api/orders', async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
-
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 module.exports = app;

@@ -7,3 +7,14 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
+model Order {
+  id            String   @id @default(cuid())
+  customerName  String
+  email         String
+  phone         String
+  service       String
+  amount        Float
+  paymentStatus String   @default("PENDING")
+  createdAt     DateTime @default(now())
+}
