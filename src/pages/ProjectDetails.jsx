@@ -1,7 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { projects } from "../data/projects";
-import { buildDemoPage } from "../components/buildDemoPage";
 
 const ease = [0.22, 1, 0.36, 1];
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } } };
@@ -56,7 +55,12 @@ export default function ProjectDetails() {
             className={`relative mt-8 aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-br shadow-soft sm:mt-12 sm:aspect-[16/9] sm:rounded-4xl ${project.gradient}`}
           >
             <div className="absolute inset-1 overflow-hidden rounded-2xl bg-white shadow-card sm:inset-2 md:inset-4 md:rounded-3xl">
-              <iframe title={`${project.title} Live Demo`} srcDoc={buildDemoPage(project)} className="h-full w-full border-0" sandbox="allow-scripts allow-same-origin" />
+              <iframe
+                title={`${project.title} Live Demo`}
+                src={project.demoUrl}
+                className="h-full w-full border-0"
+                loading="lazy"
+              />
             </div>
           </motion.div>
         </div>
@@ -100,7 +104,7 @@ export default function ProjectDetails() {
                   <dd className="mt-1 font-medium">{project.duration}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink/50">Tech stack</dt>
+                  <dt className="text-ink/50">Deliverables</dt>
                   <dd className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
                     {project.services.map((s) => (
                       <span key={s} className="rounded-full bg-blush-100 px-2.5 py-1 text-[10px] font-medium text-ink/70 sm:px-3 sm:text-xs">{s}</span>
@@ -109,8 +113,14 @@ export default function ProjectDetails() {
                 </div>
               </dl>
 
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="mt-6 sm:mt-8">
-                <Link to="/order" className="btn-secondary w-full text-sm sm:text-base">Start a similar project</Link>
+              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="mt-5 sm:mt-6">
+                <a href={project.demoUrl} target="_blank" rel="noreferrer" className="btn-secondary w-full text-sm sm:text-base">
+                  Open full demo ↗
+                </a>
+              </motion.div>
+
+              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="mt-3">
+                <Link to="/order" className="btn-primary w-full text-sm sm:text-base">Start a similar project</Link>
               </motion.div>
             </motion.div>
           </aside>

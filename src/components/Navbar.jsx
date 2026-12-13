@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ease = [0.22, 1, 0.36, 1];
@@ -69,14 +69,17 @@ const linkVariants = {
   exit: { opacity: 0, y: 12, transition: { duration: 0.2 } },
 };
 
-export default function Navbar() {
+export default function Navbar({ pathname }) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const location = useLocation();
+  // Tracks which route the menu was opened on. Navigating to a different route
+  // changes this during render, so the menu closes without an effect.
+  const [menuPath, setMenuPath] = useState(pathname);
 
-  useEffect(() => {
+  if (pathname !== menuPath) {
+    setMenuPath(pathname);
     setIsOpen(false);
-  }, [location.pathname]);
+  }
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "";

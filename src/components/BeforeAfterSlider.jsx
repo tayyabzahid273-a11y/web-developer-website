@@ -1,5 +1,5 @@
-import React, { useState, useRef, useCallback, useEffect } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { motion, useMotionValue } from "framer-motion";
 import AnimatedDemo from "../pages/AnimatedDemo"; // <-- Naya Page Import kiya
 
 export default function BeforeAfterSlider() {
@@ -10,9 +10,6 @@ export default function BeforeAfterSlider() {
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
-  const springConfig = { stiffness: 100, damping: 20 };
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), springConfig);
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5, 5]), springConfig);
 
   useEffect(() => {
     if (!containerRef.current) return;

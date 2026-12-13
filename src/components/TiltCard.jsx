@@ -1,5 +1,5 @@
 // src/components/TiltCard.jsx
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 
 export default function TiltCard({ children, className = "" }) {

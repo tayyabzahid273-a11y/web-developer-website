@@ -13,10 +13,18 @@ const navLinks = [
   { label: "Portfolio", to: "/portfolio" },
 ];
 
-function Navbar() {
+function Navbar({ pathname }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { pathname } = useLocation();
+  // The mobile menu must close on navigation. Comparing the route against the
+  // route the menu was opened on lets that happen during render instead of in
+  // an effect, which avoids a cascading re-render.
+  const [menuPath, setMenuPath] = useState(pathname);
+
+  if (pathname !== menuPath) {
+    setMenuPath(pathname);
+    setOpen(false);
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -26,10 +34,6 @@ function Navbar() {
 
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   return (
     <motion.header
@@ -244,7 +248,8 @@ export default function Layout() {
 
   return (
     <div className="relative flex min-h-screen w-full max-w-full flex-col overflow-x-hidden">
-      <Navbar />
+      {/* The route is passed in so the mobile menu can close on navigation. */}
+      <Navbar pathname={pathname} />
 
       <motion.main
         key={pathname}

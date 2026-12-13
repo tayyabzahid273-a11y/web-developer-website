@@ -1,11 +1,15 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { projects } from "../data/projects"; 
 
 const ease = [0.22, 1, 0.36, 1];
-const categories = ["All", "AI", "Landing Page", "E-commerce", "Branding", "UI/UX", "Full-Stack", "Portfolio", "Restaurant", "Agency", "Real Estate", "Fitness", "Travel", "Photography", "Blog", "Education", "Event", "Medical", "Startup", "Architecture"];
 
-function ProjectCard({ project, onClick }) {
+// Built from the project data so every filter chip is guaranteed to match a
+// real category (hand-written lists drifted out of sync and returned 0 results).
+const categories = ["All", ...new Set(projects.map((p) => p.category))];
+
+function ProjectCard({ project, onOpen }) {
   return (
     <motion.article 
       layout 
@@ -14,7 +18,7 @@ function ProjectCard({ project, onClick }) {
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ duration: 0.4, ease }} 
       whileHover={{ y: -8 }}
-      onClick={() => onClick(project)}
+      onClick={() => onOpen(project)}
       className="group overflow-hidden rounded-[2rem] bg-cream-50 shadow-card transition-all duration-500 hover:shadow-soft border border-blush-100 sm:rounded-[2.5rem] flex flex-col w-full cursor-pointer"
     >
       <div className="relative w-full aspect-[4/3] bg-white border-b border-blush-100 overflow-hidden">
@@ -69,8 +73,11 @@ function ProjectCard({ project, onClick }) {
 
 export default function Portfolio() {
   const [active, setActive] = useState("All");
-  const [selectedDemo, setSelectedDemo] = useState(null); 
-  
+  // `selectedDemo` holds the project being previewed in the modal. Derived from
+  // the projects data so the modal always reflects the current dataset.
+  const [selectedId, setSelectedId] = useState(null);
+  const selectedDemo = projects.find((p) => p.id === selectedId) ?? null;
+
   const filtered = active === "All" ? projects : projects.filter((p) => p.category === active);
 
   return (
@@ -93,12 +100,20 @@ export default function Portfolio() {
             >
               <div className="flex items-center justify-between px-4 py-3 bg-cream-50 border-b border-blush-100">
                 <h3 className="font-heading font-semibold text-lg">{selectedDemo.title} - Live Preview</h3>
-                <button 
-                  onClick={() => setSelectedDemo(null)} 
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-blush-100 text-ink hover:bg-terracotta-500 hover:text-white transition-colors"
-                >
-                  ✕
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to={`/project/${selectedDemo.id}`}
+                    className="rounded-full bg-terracotta-500 px-4 py-1.5 text-xs font-semibold text-cream-50 transition-colors hover:bg-terracotta-600 sm:text-sm"
+                  >
+                    Project details
+                  </Link>
+                  <button 
+                    onClick={() => setSelectedId(null)} 
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-blush-100 text-ink hover:bg-terracotta-500 hover:text-white transition-colors"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
               
               <div className="flex-1 w-full bg-gray-100">
@@ -145,7 +160,7 @@ export default function Portfolio() {
           <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 w-full">
             <AnimatePresence mode="popLayout">
               {filtered.map((p) => (
-                <ProjectCard key={p.id} project={p} onClick={setSelectedDemo} />
+                <ProjectCard key={p.id} project={p} onOpen={(project) => setSelectedId(project.id)} />
               ))}
             </AnimatePresence>
           </motion.div>
