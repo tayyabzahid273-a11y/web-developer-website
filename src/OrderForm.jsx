@@ -3,8 +3,10 @@ import { motion, AnimatePresence } from "framer-motion";
 
 /* ----------------------------- Config ----------------------------- */
 
-// Yahan aapki frontend ki API request Cloudflare ke zariye Vercel backend tak jayegi
-const API_URL = "https://web-developer-website-production.up.railway.app/api/orders";
+// Backend base URL. Override with VITE_API_URL at build time; defaults to the
+// same origin so a Cloudflare Pages Function / Vercel proxy can serve /api.
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const API_URL = `${API_BASE}/api/orders`;
 
 const PAYMENT_NUMBER = "0314-3422692"; // Aapka JazzCash/Easypaisa number
 const WHATSAPP_NUMBER = "923143422692"; // Aapka WhatsApp number
@@ -354,9 +356,18 @@ function Success({ order, service, onReset }) {
   const orderId = `#WD-${order.id}`;
   const amount = formatAmount(order.amount);
 
-  const message =
-    `Hello! I've placed order ${orderId} (${service?.title}) and I'm sending the payment of ${amount} now. ` +
-    `Name: ${order.customerName}.`;
+  // When the backend is unreachable the order never reached the database, so the
+  // WhatsApp message carries the full details instead of just the order number.
+  const message = order.offline
+    ? `Hello! I'd like to place an order:\n\n` +
+      `Service: ${service?.title}\n` +
+      `Amount: ${amount}\n` +
+      `Name: ${order.customerName}\n` +
+      `Email: ${order.email}\n` +
+      `Phone: ${order.phone}\n\n` +
+      `Reference: ${orderId}. Please confirm and share payment details.`
+    : `Hello! I've placed order ${orderId} (${service?.title}) and I'm sending the payment of ${amount} now. ` +
+      `Name: ${order.customerName}.`;
   const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
   const copyNumber = async () => {
@@ -385,12 +396,23 @@ function Success({ order, service, onReset }) {
         🌸
       </motion.div>
 
-      <h2 className="font-heading text-3xl font-semibold">Order placed! One last step</h2>
+      <h2 className="font-heading text-3xl font-semibold">
+        {order.offline ? "Almost there — send us your details" : "Order placed! One last step"}
+      </h2>
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
         <span className="font-semibold text-terracotta-600">{orderId}</span>
-        <span className="rounded-full bg-cream-200 px-3 py-1 font-medium text-ink/70">Payment pending</span>
+        <span className="rounded-full bg-cream-200 px-3 py-1 font-medium text-ink/70">
+          {order.offline ? "Not saved yet" : "Payment pending"}
+        </span>
       </div>
+
+      {order.offline && (
+        <p className="mx-6 mt-4 rounded-2xl bg-terracotta-300/30 px-4 py-3 text-sm font-medium text-terracotta-700 sm:mx-10">
+          We couldn't reach our server, so this order isn't saved. Tap the WhatsApp button below and we'll
+          confirm it manually right away.
+        </p>
+      )}
 
       {/* Payment instructions */}
       <motion.div
@@ -431,7 +453,7 @@ function Success({ order, service, onReset }) {
           className="inline-flex items-center justify-center gap-2 rounded-full bg-sage-500 px-6 py-3 font-medium text-cream-50 shadow-soft transition hover:bg-sage-600 focus:outline-none focus:ring-2 focus:ring-sage-300"
         >
           <span aria-hidden="true">💬</span>
-          Send receipt on WhatsApp
+          {order.offline ? "Send order details on WhatsApp" : "Send receipt on WhatsApp"}
         </motion.a>
         <button type="button" onClick={onReset} className="btn-secondary">
           Place another order
@@ -489,17 +511,19 @@ export default function OrderForm() {
     setSubmitting(true);
     setError("");
 
+    const draft = {
+      customerName: data.name.trim(),
+      email: data.email.trim(),
+      phone: data.phone.trim(),
+      service: data.service,
+      amount: service.price,
+    };
+
     try {
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: data.name.trim(),
-          email: data.email.trim(),
-          phone: data.phone.trim(),
-          service: data.service,
-          amount: service.price,
-        }),
+        body: JSON.stringify(draft),
       });
 
       const body = await res.json().catch(() => ({}));
@@ -510,7 +534,20 @@ export default function OrderForm() {
 
       setOrder(body.order);
     } catch (err) {
-      setError(err.message);
+      // The order is paid manually over WhatsApp, so a backend hiccup must never
+      // strand the customer. Show the confirmation screen with a locally built
+      // reference and let them send the details through instead.
+      setOrder({
+        ...draft,
+        id: String(Date.now()).slice(-6),
+        offline: true,
+        showWhatsApp: true,
+      });
+      setError(
+        err?.message === "Failed to fetch" || err?.name === "TypeError"
+          ? "Couldn't reach the server — your details are ready to send over WhatsApp."
+          : `${err.message} You can still send your details over WhatsApp.`
+      );
     } finally {
       setSubmitting(false);
     }

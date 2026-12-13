@@ -9,12 +9,12 @@ datasource db {
 }
 
 model Order {
-  id            String   @id @default(cuid())
+  id            Int      @id @default(autoincrement())
   customerName  String
   email         String
   phone         String
   service       String
-  amount        Float
+  amount        Int
   paymentStatus String   @default("PENDING")
   createdAt     DateTime @default(now())
 }

@@ -1,10 +1,12 @@
-export async function onRequest(context) {
-  const { request } = context;
-  
-  // Vercel backend ka URL
-  const backendUrl = "https://web-developer-website-gvw9.vercel.app/api/orders";
+// Same-origin proxy for the order API. `context.env.ORDERS_API_URL` should point
+// at the deployed backend (e.g. https://your-api.up.railway.app) and URL paths
+// and bodies are forwarded unchanged.
+const DEFAULT_BACKEND = "https://web-developer-website-production.up.railway.app/api/orders";
 
-  // Request ko Vercel ki taraf forward karein
+export async function onRequest(context) {
+  const { request, env } = context;
+  const backendUrl = env?.ORDERS_API_URL || DEFAULT_BACKEND;
+
   const modifiedRequest = new Request(backendUrl, {
     method: request.method,
     headers: request.headers,
@@ -12,8 +14,7 @@ export async function onRequest(context) {
   });
 
   const response = await fetch(modifiedRequest);
-  
-  // CORS headers add karein taake browser block na kare
+
   const newHeaders = new Headers(response.headers);
   newHeaders.set("Access-Control-Allow-Origin", "*");
   newHeaders.set("Access-Control-Allow-Methods", "POST, OPTIONS");

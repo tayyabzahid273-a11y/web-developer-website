@@ -1,3 +1,5 @@
+require('dotenv/config');
+
 const express = require('express');
 const cors = require('cors');
 const { PrismaClient } = require('@prisma/client');
@@ -5,12 +7,32 @@ const { PrismaClient } = require('@prisma/client');
 const app = express();
 const prisma = new PrismaClient();
 
-// CORS ko sabse simple aur open banao
-app.use(cors());
+// Allowed browser origins. Comma-separated in CORS_ORIGINS; "*" allows any.
+// Requests without an Origin header (curl, uptime checks) are always allowed.
+const allowedOrigins = (process.env.CORS_ORIGINS || '*')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type'],
+};
+
+app.use(cors(corsOptions));
+// Answer preflight requests for every route, including unmatched ones.
+// Express 5 requires a named wildcard instead of a bare "*".
+app.options('/{*path}', cors(corsOptions));
 app.use(express.json());
 
 app.get('/api', (req, res) => {
-  res.send('Backend is running! 🚀');
+  res.json({ status: 'ok', message: 'Backend is running! 🚀' });
 });
 
 app.post('/api/orders', async (req, res) => {
@@ -22,7 +44,7 @@ app.post('/api/orders', async (req, res) => {
         email,
         phone,
         service,
-        amount: Number(amount) || 0,
+        amount: Math.round(Number(amount)) || 0,
       },
     });
     res.status(201).json({ success: true, order: newOrder });
