@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://web-developer-website-production.up.railway.app/api/:path*"
+      "destination": "https://web-developer-website.pages.dev/api/:path*"
     },
     {
       "source": "/(.*)",

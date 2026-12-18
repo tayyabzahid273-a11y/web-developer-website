@@ -1,12 +1,14 @@
-{
-  "$schema": "https://railway.app/railway.schema.json",
-  "build": {
-    "builder": "NIXPACKS",
-    "buildCommand": "npm install && npx prisma generate"
-  },
-  "deploy": {
-    "startCommand": "npx prisma db push --skip-generate && node index.js",
-    "restartPolicyType": "ON_FAILURE",
-    "restartPolicyMaxRetries": 10
-  }
-}
+# Railway config for the order backend in this folder.
+# NOTE: this file must be TOML. It previously contained JSON, which Railway
+# cannot parse, so deployments using it would fail.
+# Required environment variables on Railway: DATABASE_URL, DIRECT_URL.
+# Optional: CORS_ORIGINS (comma-separated, defaults to "*").
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "npm install && npx prisma generate"
+
+[deploy]
+startCommand = "npx prisma db push --skip-generate && node index.js"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
