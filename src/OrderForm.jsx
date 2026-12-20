@@ -8,7 +8,8 @@ import { motion, AnimatePresence } from "framer-motion";
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const API_URL = `${API_BASE}/api/orders`;
 
-const PAYMENT_NUMBER = "0314-3422692"; // Aapka JazzCash/Easypaisa number
+const PAYMENT_NUMBER = "0307-2576657"; // JazzCash number
+const PAYMENT_NUMBER_DIGITS = "03072576657"; // Same number without formatting, for copy
 const WHATSAPP_NUMBER = "923143422692"; // Aapka WhatsApp number
 const CURRENCY = "$";
 
@@ -372,7 +373,7 @@ function Success({ order, service, onReset }) {
 
   const copyNumber = async () => {
     try {
-      await navigator.clipboard.writeText(PAYMENT_NUMBER);
+      await navigator.clipboard.writeText(PAYMENT_NUMBER_DIGITS);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -397,13 +398,13 @@ function Success({ order, service, onReset }) {
       </motion.div>
 
       <h2 className="font-heading text-3xl font-semibold">
-        {order.offline ? "Almost there — send us your details" : "Order placed! One last step"}
+        {order.offline ? "Almost there — send us your details" : "Order saved — one last step"}
       </h2>
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
         <span className="font-semibold text-terracotta-600">{orderId}</span>
         <span className="rounded-full bg-cream-200 px-3 py-1 font-medium text-ink/70">
-          {order.offline ? "Not saved yet" : "Payment pending"}
+          {order.offline ? "Not saved yet" : "Order saved"}
         </span>
       </div>
 
@@ -422,7 +423,7 @@ function Success({ order, service, onReset }) {
         className="mx-6 mt-8 rounded-3xl bg-blush-50 p-6 sm:mx-10"
       >
         <p className="leading-relaxed text-ink/80">
-          Please send the payment of <span className="font-semibold text-ink">{amount}</span> to our JazzCash/Easypaisa
+          Please send the payment of <span className="font-semibold text-ink">{amount}</span> to our JazzCash
           number:
         </p>
 
@@ -531,8 +532,21 @@ export default function OrderForm() {
       if (!res.ok) {
         throw new Error(body.error || "Something went wrong. Please try again.");
       }
+      if (!body.order) {
+        throw new Error(body.error || "Unexpected response from the server. Please try again.");
+      }
 
-      setOrder(body.order);
+      // The backend saves the order and returns it with a different key set
+      // (`name`/`package`), so normalise it for the confirmation and WhatsApp
+      // message. `saved` reflects the backend response, not the local fallback.
+      const saved = body.saved === true && body.offline !== true;
+      setOrder({
+        ...body.order,
+        customerName: body.order.customerName ?? body.order.name,
+        service: body.order.service ?? body.order.package,
+        saved,
+        offline: !saved,
+      });
     } catch (err) {
       // The order is paid manually over WhatsApp, so a backend hiccup must never
       // strand the customer. Show the confirmation screen with a locally built
@@ -541,6 +555,7 @@ export default function OrderForm() {
         ...draft,
         id: String(Date.now()).slice(-6),
         offline: true,
+        saved: false,
         showWhatsApp: true,
       });
       setError(
