@@ -221,8 +221,36 @@ function Footer() {
           <div>
             <h4 className="mb-4 font-heading text-lg">Say hello</h4>
             <ul className="space-y-2 break-words text-cream-100/60">
-              <li>hello@webdeveloper.com</li>
-              <li>+92 300 0000000</li>
+              <li>
+                <a
+                  href="https://wa.me/923143422692?text=Hello%20Muhammad%2C%20I%20want%20a%20website%20for%20my%20business."
+                  target="_blank"
+                  rel="noreferrer"
+                  className="transition hover:text-blush-300"
+                >
+                  Chat on WhatsApp: +92 314 3422692
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.fiverr.com/tayyabzahid273/build-a-responsive-business-website-with-whatsapp-ordering"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="transition hover:text-blush-300"
+                >
+                  Order on Fiverr
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.instagram.com/muhammadtayyab9571/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="transition hover:text-blush-300"
+                >
+                  Instagram: @muhammadtayyab9571
+                </a>
+              </li>
               <li>Mon–Fri, 9am–6pm</li>
             </ul>
           </div>
