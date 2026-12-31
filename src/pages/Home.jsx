@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import BeforeAfterSlider from "../components/BeforeAfterSlider";
 import TiltCard from "../components/TiltCard"; // <-- TiltCard yahan import kiya
@@ -135,6 +136,90 @@ function Services() {
   );
 }
 
+
+// Premium micro-interactions: tab pill glide, price number roll,
+// button-to-progress with checkmark, hold-to-confirm.
+const PACKAGES = [
+  { name: "Basic", price: 100, desc: "Landing page with WhatsApp ordering" },
+  { name: "Standard", price: 150, desc: "Complete business website" },
+  { name: "Premium", price: 250, desc: "Online store with cart and checkout" },
+];
+
+function RollingPrice({ value }) {
+  const [display, setDisplay] = useState(value);
+  const prev = useRef(value);
+  useEffect(() => {
+    const from = prev.current; const to = value; prev.current = value;
+    if (from === to) return;
+    const start = performance.now();
+    let raf;
+    const tick = (now) => {
+      const t = Math.min((now - start) / 450, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(from + (to - from) * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <span className="tabular-nums">${display}</span>;
+}
+
+function Pricing() {
+  const [active, setActive] = useState(1);
+  const [state, setState] = useState("idle"); // idle | holding | progress | done
+  const timer = useRef(null);
+  const navigate = useNavigate();
+  const pkg = PACKAGES[active];
+
+  const startHold = () => {
+    if (state !== "idle") return;
+    setState("holding");
+    timer.current = setTimeout(() => {
+      setState("progress");
+      setTimeout(() => { setState("done"); setTimeout(() => navigate("/order"), 650); }, 900);
+    }, 1000);
+  };
+  const cancelHold = () => {
+    if (state === "holding") { clearTimeout(timer.current); setState("idle"); }
+  };
+
+  return (
+    <section className="bg-cream-100 pb-16 sm:pb-24">
+      <div className="mx-auto max-w-3xl px-6 text-center">
+        <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-terracotta-500">Packages</p>
+        <h2 className="font-heading text-3xl font-semibold sm:text-4xl">Simple, honest pricing</h2>
+        <div className="mx-auto mt-8 flex w-fit flex-wrap justify-center gap-2 rounded-full border border-blush-100 bg-cream-50/80 p-1.5 shadow-sm">
+          {PACKAGES.map((p, i) => (
+            <button key={p.name} onClick={() => setActive(i)}
+              className={`relative rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-300 ${active === i ? "text-cream-50" : "text-ink/60 hover:bg-blush-100"}`}>
+              {active === i && <motion.span layoutId="pricing-pill" className="absolute inset-0 rounded-full bg-terracotta-500 shadow-soft" transition={{ type: "spring", stiffness: 420, damping: 34, duration: 0.3 }} />}
+              <span className="relative z-10">{p.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-8 rounded-[2rem] border border-blush-100 bg-cream-50 p-8 shadow-card">
+          <p className="font-heading text-5xl font-semibold text-ink"><RollingPrice value={pkg.price} /></p>
+          <p className="mt-2 text-sm text-ink/70">{pkg.desc}</p>
+          <button type="button"
+            onPointerDown={startHold} onPointerUp={cancelHold} onPointerLeave={cancelHold}
+            className="btn-primary relative mt-6 min-w-56 overflow-hidden text-sm sm:text-base" aria-live="polite">
+            {state === "holding" && <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1, ease: "linear" }} className="absolute inset-0 origin-left bg-terracotta-600/60" />}
+            {state === "progress" && <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, ease: "easeInOut" }} className="absolute inset-0 origin-left bg-sage-500/70" />}
+            <span className="relative z-10">
+              {state === "idle" && "Hold to order"}
+              {state === "holding" && "Keep holding…"}
+              {state === "progress" && "Preparing your order…"}
+              {state === "done" && "✓ Done"}
+            </span>
+          </button>
+          <p className="mt-3 text-xs text-ink/50">Press and hold for 1 second to confirm. Letting go early cancels.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -143,6 +228,7 @@ export default function Home() {
         <BeforeAfterSlider />
       </div>
       <Services />
+      <Pricing />
     </>
   );
 }

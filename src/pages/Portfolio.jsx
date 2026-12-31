@@ -9,10 +9,27 @@ const ease = [0.22, 1, 0.36, 1];
 // real category (hand-written lists drifted out of sync and returned 0 results).
 const categories = ["All", ...new Set(projects.map((p) => p.category))];
 
-function ProjectCard({ project, onOpen }) {
+function LiquidHeart() {
+  const [liked, setLiked] = useState(false);
   return (
-    <motion.article 
-      layout 
+    <button type="button" aria-label="Like this demo" aria-pressed={liked}
+      onClick={(e) => { e.stopPropagation(); setLiked(!liked); }}
+      className="absolute right-3 top-9 z-40 flex h-9 w-9 items-center justify-center rounded-full bg-cream-50/95 shadow-card">
+      <span className="relative block h-5 w-5 overflow-hidden">
+        <span className="absolute inset-0 text-lg leading-5 text-ink/30">♥</span>
+        <motion.span initial={false} animate={{ clipPath: liked ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)", scale: liked ? [1, 1.25, 1] : 1 }}
+          transition={{ duration: 0.45, ease }} className="absolute inset-0 text-lg leading-5 text-terracotta-500">♥</motion.span>
+      </span>
+    </button>
+  );
+}
+
+function ProjectCard({ project, onOpen }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <motion.article
+      layout
+      layoutId={`project-card-${project.id}`}
       initial={{ opacity: 0, scale: 0.9 }} 
       animate={{ opacity: 1, scale: 1 }} 
       exit={{ opacity: 0, scale: 0.9 }}
@@ -33,16 +50,26 @@ function ProjectCard({ project, onOpen }) {
           </div>
         </div>
 
-        {/* Live Preview Iframe (FIXED PATH) */}
+        {/* Skeleton handoff: exact card shape, crossfade 200ms when iframe loads */}
+        <div aria-hidden="true" className={`absolute inset-0 top-6 z-10 bg-cream-50 p-4 transition-opacity duration-200 ${loaded ? "opacity-0" : "opacity-100"}`}>
+          <div className="h-4 w-2/5 animate-pulse rounded-full bg-blush-100" />
+          <div className="mt-3 h-3 w-4/5 animate-pulse rounded-full bg-blush-100/80" />
+          <div className="mt-2 h-3 w-3/5 animate-pulse rounded-full bg-blush-100/60" />
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            {[0,1,2].map((i)=>(<div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-sage-100/80" />))}
+          </div>
+        </div>
         <div className="absolute inset-0 top-6 w-[200%] h-[200%] scale-50 origin-top-left pointer-events-none overflow-hidden">
-          <iframe 
-            src={window.location.origin + project.demoUrl} 
-            title={project.title} 
-            className="w-full h-full border-0"
+          <iframe
+            src={window.location.origin + project.demoUrl}
+            title={project.title}
+            onLoad={() => setLoaded(true)}
+            className={`w-full h-full border-0 transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
             scrolling="no"
             loading="lazy"
           />
         </div>
+        <LiquidHeart />
 
         {/* Hover Overlay */}
         <div className="absolute inset-0 bg-ink/40 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100 z-30 flex items-center justify-center">
@@ -92,10 +119,9 @@ export default function Portfolio() {
             exit={{ opacity: 0 }} 
             className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/80 p-2 sm:p-6 backdrop-blur-sm"
           >
-            <motion.div 
-              initial={{ scale: 0.95, y: 20 }} 
-              animate={{ scale: 1, y: 0 }} 
-              exit={{ scale: 0.95, y: 20 }} 
+            <motion.div
+              layoutId={`project-card-${selectedDemo.id}`}
+              transition={{ type: "spring", stiffness: 260, damping: 30 }}
               className="relative w-full max-w-6xl h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col"
             >
               <div className="flex items-center justify-between px-4 py-3 bg-cream-50 border-b border-blush-100">
@@ -128,6 +154,7 @@ export default function Portfolio() {
         )}
       </AnimatePresence>
 
+      <motion.div animate={selectedDemo ? { scale: 0.92, opacity: 0.55, filter: "blur(2px)" } : { scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.35, ease }} className="origin-top">
       {/* HERO */}
       <section className="relative overflow-hidden bg-gradient-to-b from-blush-50 via-cream-100 to-cream-100 pb-12 pt-28 sm:pb-16 sm:pt-40">
         <div className="relative mx-auto max-w-3xl px-6 text-center z-10">
@@ -148,11 +175,15 @@ export default function Portfolio() {
           <div className="mb-8 flex flex-wrap justify-center gap-2 bg-cream-50/80 backdrop-blur-md p-1.5 rounded-full w-fit mx-auto border border-blush-100 shadow-sm sm:mb-12 sm:gap-3 sm:p-2">
             {categories.map((c) => (
               <button key={c} onClick={() => setActive(c)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-300 sm:px-5 sm:py-2 sm:text-sm ${
-                  active === c ? "bg-terracotta-500 text-cream-50 shadow-soft" : "text-ink/60 hover:bg-blush-100"
+                className={`relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-300 sm:px-5 sm:py-2 sm:text-sm ${
+                  active === c ? "text-cream-50" : "text-ink/60 hover:bg-blush-100"
                 }`}
               >
-                {c}
+                {active === c && (
+                  <motion.span layoutId="portfolio-filter-pill" className="absolute inset-0 rounded-full bg-terracotta-500 shadow-soft"
+                    transition={{ type: "spring", stiffness: 420, damping: 34, duration: 0.3 }} />
+                )}
+                <span className="relative z-10">{c}</span>
               </button>
             ))}
           </div>
@@ -167,6 +198,7 @@ export default function Portfolio() {
 
         </div>
       </section>
+      </motion.div>
     </div>
   );
 }

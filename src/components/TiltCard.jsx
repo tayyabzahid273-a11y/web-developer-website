@@ -17,6 +17,10 @@ export default function TiltCard({ children, className = "" }) {
   const spotlightX = useMotionValue(50);
   const spotlightY = useMotionValue(50);
 
+  const last = useRef({ x: 0, t: 0 });
+  const velocityTilt = useMotionValue(0);
+  const velocitySpring = useSpring(velocityTilt, { stiffness: 180, damping: 14, mass: 0.4 });
+
   const handleMouseMove = (e) => {
     const card = cardRef.current;
     if (!card) return;
@@ -27,6 +31,11 @@ export default function TiltCard({ children, className = "" }) {
 
     mouseX.set(x - 0.5);
     mouseY.set(y - 0.5);
+    const now = performance.now();
+    const dt = Math.max(now - last.current.t, 1);
+    const vx = (e.clientX - last.current.x) / dt; // px per ms
+    last.current = { x: e.clientX, t: now };
+    velocityTilt.set(Math.max(-8, Math.min(8, vx * 6)));
     spotlightX.set(x * 100);
     spotlightY.set(y * 100);
   };
@@ -35,6 +44,7 @@ export default function TiltCard({ children, className = "" }) {
     setIsHovered(false);
     mouseX.set(0);
     mouseY.set(0);
+    velocityTilt.set(0);
     spotlightX.set(50);
     spotlightY.set(50);
   };
@@ -48,6 +58,7 @@ export default function TiltCard({ children, className = "" }) {
       style={{
         rotateX,
         rotateY,
+        skewX: velocitySpring,
         scale,
         transformStyle: "preserve-3d",
         "--spot-x": useTransform(spotlightX, (v) => `${v}%`),
