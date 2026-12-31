@@ -53,11 +53,8 @@ function Navbar({ pathname }) {
           className="flex min-w-0 shrink items-center gap-2 sm:gap-3"
           aria-label="Web Developer home"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-terracotta-500 text-xl text-white"
-          >
-            ✿
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-card ring-1 ring-blush-100">
+            <img src="/logo-mark.svg" alt="CodeCrafters WD logo" className="h-full w-full object-contain p-0.5" />
           </span>
           <span className="truncate font-heading text-sm font-semibold text-ink sm:text-xl">
             Web Developer
@@ -185,11 +182,8 @@ function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 md:grid-cols-4 md:gap-12">
           <div className="sm:col-span-2">
             <div className="mb-4 flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-500 text-xl text-white"
-              >
-                ✿
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-cream-100/20">
+                <img src="/logo-mark.svg" alt="CodeCrafters WD logo" className="h-full w-full object-contain p-0.5" />
               </span>
               <span className="font-heading text-xl font-semibold text-cream-100">
                 Web Developer

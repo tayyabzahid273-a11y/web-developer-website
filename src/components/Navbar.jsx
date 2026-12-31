@@ -18,11 +18,11 @@ function Logo({ onClick }) {
       className="relative z-50 flex min-w-0 shrink items-center gap-2"
     >
       {/* Logo ko chote circle ke andar fit kiya hai */}
-      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-blush-200 bg-cream-50 flex items-center justify-center">
+      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-blush-200 bg-white flex items-center justify-center">
         <img
-          src="/logo.png"
-          alt="Web Developer"
-          className="h-16 w-auto object-contain -mt-3"
+          src="/logo-mark.svg"
+          alt="CodeCrafters WD logo"
+          className="h-full w-full object-contain p-0.5"
         />
       </div>
       <span className="truncate font-heading text-base font-semibold text-ink sm:text-lg lg:text-xl">
