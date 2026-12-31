@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { projects } from "../data/projects"; 
@@ -26,6 +26,15 @@ function LiquidHeart() {
 
 function ProjectCard({ project, onOpen }) {
   const [loaded, setLoaded] = useState(false);
+  // Fallback: never let the skeleton hide a demo forever if onLoad is
+  // missed (lazy iframes / redirects can swallow it in some browsers).
+  useEffect(() => {
+    const t = setTimeout(() => setLoaded(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
+  // Cloudflare Pages 308-redirects /demos/x.html -> /demos/x; use the
+  // extensionless URL directly so iframes load without the redirect hop.
+  const demoSrc = window.location.origin + project.demoUrl.replace(/\.html$/, "");
   return (
     <motion.article
       layout
@@ -51,7 +60,7 @@ function ProjectCard({ project, onOpen }) {
         </div>
 
         {/* Skeleton handoff: exact card shape, crossfade 200ms when iframe loads */}
-        <div aria-hidden="true" className={`absolute inset-0 top-6 z-10 bg-cream-50 p-4 transition-opacity duration-200 ${loaded ? "opacity-0" : "opacity-100"}`}>
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 top-6 z-0 bg-cream-50 p-4 transition-opacity duration-200 ${loaded ? "opacity-0" : "opacity-100"}`}>
           <div className="h-4 w-2/5 animate-pulse rounded-full bg-blush-100" />
           <div className="mt-3 h-3 w-4/5 animate-pulse rounded-full bg-blush-100/80" />
           <div className="mt-2 h-3 w-3/5 animate-pulse rounded-full bg-blush-100/60" />
@@ -59,9 +68,9 @@ function ProjectCard({ project, onOpen }) {
             {[0,1,2].map((i)=>(<div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-sage-100/80" />))}
           </div>
         </div>
-        <div className="absolute inset-0 top-6 w-[200%] h-[200%] scale-50 origin-top-left pointer-events-none overflow-hidden">
+        <div className="absolute left-0 top-6 z-[5] h-[200%] w-[200%] origin-top-left scale-50 overflow-hidden pointer-events-none">
           <iframe
-            src={window.location.origin + project.demoUrl}
+            src={demoSrc}
             title={project.title}
             onLoad={() => setLoaded(true)}
             className={`w-full h-full border-0 transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
@@ -144,7 +153,7 @@ export default function Portfolio() {
               
               <div className="flex-1 w-full bg-gray-100">
                 <iframe 
-                  src={window.location.origin + selectedDemo.demoUrl} 
+                  src={window.location.origin + selectedDemo.demoUrl.replace(/\.html$/, "")} 
                   title={selectedDemo.title} 
                   className="w-full h-full border-0"
                 />
