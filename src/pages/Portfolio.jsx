@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { projects } from "../data/projects"; 
@@ -92,12 +92,88 @@ function ProjectCard({ project, onOpen }) {
   );
 }
 
+// Same-page overlay, like tapping a saved video on Instagram: the demo
+// opens full-screen over the portfolio, no new page or tab.
+// The old modal iframe pointed at /demos/<name>.html, which 308-redirects
+// to the extensionless URL; mobile Chrome rendered that as a grey
+// broken-file box. Instead we fetch the demo HTML and render it via
+// srcDoc with a <base> tag, so there is no iframe navigation at all.
+function DemoOverlay({ project, onClose }) {
+  const [srcDoc, setSrcDoc] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const demoPath = project.demoUrl.replace(/\.html$/, "");
+
+  useEffect(() => {
+    let alive = true;
+    fetch(demoPath)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
+      .then((html) => {
+        if (!alive) return;
+        const withBase = html.replace(/<head([^>]*)>/i, `<head$1><base href="/demos/">`);
+        setSrcDoc(withBase);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [demoPath]);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => e.key === "Escape" && onClose();
+    const onPop = () => onClose();
+    window.addEventListener("keydown", onKey);
+    window.history.pushState({ demoOverlay: project.id }, "");
+    window.addEventListener("popstate", onPop);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, [project.id, onClose]);
+
+  const close = () => {
+    if (window.history.state?.demoOverlay === project.id) window.history.back();
+    else onClose();
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }}
+      transition={{ duration: 0.35, ease }}
+      className="fixed inset-0 z-[100] flex flex-col bg-cream-50"
+      role="dialog" aria-modal="true" aria-label={`${project.title} live demo`}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-blush-100 bg-cream-50 px-4 py-3 sm:px-6">
+        <div className="min-w-0">
+          <p className="truncate font-heading text-base font-semibold text-ink sm:text-lg">{project.title}</p>
+          <p className="text-[11px] text-ink/50 sm:text-xs">Live demo — isi page par</p>
+        </div>
+        <button type="button" onClick={close} aria-label="Close demo"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blush-100 text-xl leading-none text-ink transition-colors hover:bg-blush-200">
+          ×
+        </button>
+      </div>
+      <div className="relative flex-1 bg-white">
+        {srcDoc ? (
+          <iframe title={`${project.title} demo`} srcDoc={srcDoc}
+            className="absolute inset-0 h-full w-full border-0" />
+        ) : failed ? (
+          <iframe title={`${project.title} demo`} src={demoPath}
+            className="absolute inset-0 h-full w-full border-0" />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center text-sm text-ink/50">
+            Demo load ho raha hai…
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Portfolio() {
   const [active, setActive] = useState("All");
-  // Demos open full-page in a new tab: the modal iframe rendered as a grey
-  // broken-file box on mobile Chrome, even though demo URLs return 200.
-  const openDemo = (project) =>
-    window.open(project.demoUrl.replace(/\.html$/, ""), "_blank", "noopener,noreferrer");
+  const [openProject, setOpenProject] = useState(null);
+  const openDemo = (project) => setOpenProject(project);
 
   const filtered = active === "All" ? projects : projects.filter((p) => p.category === active);
 
@@ -114,7 +190,7 @@ export default function Portfolio() {
             Beautiful Websites & <br className="hidden sm:block"/> <span className="italic text-terracotta-500">Live Demos</span>
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-ink/70 max-w-xl mx-auto sm:mt-6 sm:text-lg">
-            Tap any card to open the live demo website.
+            Tap any card — demo isi page par khulega.
           </p>
         </div>
       </section>
@@ -150,6 +226,13 @@ export default function Portfolio() {
         </div>
       </section>
       </motion.div>
+
+      <AnimatePresence>
+        {openProject && (
+          <DemoOverlay key={openProject.id} project={openProject}
+            onClose={() => setOpenProject(null)} />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
