@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { projects } from "../data/projects"; 
@@ -25,42 +25,12 @@ function LiquidHeart() {
 }
 
 function ProjectCard({ project, onOpen }) {
-  const [loaded, setLoaded] = useState(false);
-  const [nearViewport, setNearViewport] = useState(false);
-  const cardRef = useRef(null);
-  // Mobile fix: only load a demo iframe when its card is near the screen,
-  // so phones don't try to load all 16 demos at once.
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setNearViewport(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setNearViewport(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "400px 0px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  // Skeleton hides on the iframe's real onLoad. Long fallback only, in case
-  // onLoad is swallowed, so slow mobile loads aren't revealed blank.
-  useEffect(() => {
-    if (!nearViewport) return;
-    const t = setTimeout(() => setLoaded(true), 10000);
-    return () => clearTimeout(t);
-  }, [nearViewport]);
-  // Cloudflare Pages 308-redirects /demos/x.html -> /demos/x; use the
-  // extensionless URL directly so iframes load without the redirect hop.
-  const demoSrc = window.location.origin + project.demoUrl.replace(/\.html$/, "");
+  // Card previews are static screenshots of each demo, not live iframes:
+  // iframe previews rendered as a grey broken-file box on mobile Chrome.
+  // The live demo still opens in the modal on tap.
+  const thumbSrc = project.demoUrl.replace("/demos/", "/demo-thumbs/").replace(/\.html$/, ".svg");
   return (
     <motion.article
-      ref={cardRef}
       layout
       layoutId={`project-card-${project.id}`}
       initial={{ opacity: 0, scale: 0.9 }} 
@@ -83,27 +53,12 @@ function ProjectCard({ project, onOpen }) {
           </div>
         </div>
 
-        {/* Skeleton handoff: exact card shape, crossfade 200ms when iframe loads */}
-        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 top-6 z-0 bg-cream-50 p-4 transition-opacity duration-200 ${loaded ? "opacity-0" : "opacity-100"}`}>
-          <div className="h-4 w-2/5 animate-pulse rounded-full bg-blush-100" />
-          <div className="mt-3 h-3 w-4/5 animate-pulse rounded-full bg-blush-100/80" />
-          <div className="mt-2 h-3 w-3/5 animate-pulse rounded-full bg-blush-100/60" />
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            {[0,1,2].map((i)=>(<div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-sage-100/80" />))}
-          </div>
-        </div>
-        <div className="absolute left-0 top-6 z-[5] h-[200%] w-[200%] origin-top-left scale-50 overflow-hidden pointer-events-none">
-          {nearViewport && (
-            <iframe
-              src={demoSrc}
-              title={project.title}
-              onLoad={() => setLoaded(true)}
-              className={`w-full h-full border-0 transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
-              scrolling="no"
-              loading="lazy"
-            />
-          )}
-        </div>
+        <img
+          src={thumbSrc}
+          alt={`${project.title} preview`}
+          loading="lazy"
+          className="absolute inset-0 top-6 h-[calc(100%-1.5rem)] w-full object-cover object-top"
+        />
         <LiquidHeart />
 
         {/* Hover Overlay */}
