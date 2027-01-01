@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { projects } from "../data/projects"; 
@@ -26,17 +26,41 @@ function LiquidHeart() {
 
 function ProjectCard({ project, onOpen }) {
   const [loaded, setLoaded] = useState(false);
-  // Fallback: never let the skeleton hide a demo forever if onLoad is
-  // missed (lazy iframes / redirects can swallow it in some browsers).
+  const [nearViewport, setNearViewport] = useState(false);
+  const cardRef = useRef(null);
+  // Mobile fix: only load a demo iframe when its card is near the screen,
+  // so phones don't try to load all 16 demos at once.
   useEffect(() => {
-    const t = setTimeout(() => setLoaded(true), 2500);
-    return () => clearTimeout(t);
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
+  // Skeleton hides on the iframe's real onLoad. Long fallback only, in case
+  // onLoad is swallowed, so slow mobile loads aren't revealed blank.
+  useEffect(() => {
+    if (!nearViewport) return;
+    const t = setTimeout(() => setLoaded(true), 10000);
+    return () => clearTimeout(t);
+  }, [nearViewport]);
   // Cloudflare Pages 308-redirects /demos/x.html -> /demos/x; use the
   // extensionless URL directly so iframes load without the redirect hop.
   const demoSrc = window.location.origin + project.demoUrl.replace(/\.html$/, "");
   return (
     <motion.article
+      ref={cardRef}
       layout
       layoutId={`project-card-${project.id}`}
       initial={{ opacity: 0, scale: 0.9 }} 
@@ -69,14 +93,16 @@ function ProjectCard({ project, onOpen }) {
           </div>
         </div>
         <div className="absolute left-0 top-6 z-[5] h-[200%] w-[200%] origin-top-left scale-50 overflow-hidden pointer-events-none">
-          <iframe
-            src={demoSrc}
-            title={project.title}
-            onLoad={() => setLoaded(true)}
-            className={`w-full h-full border-0 transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
-            scrolling="no"
-            loading="lazy"
-          />
+          {nearViewport && (
+            <iframe
+              src={demoSrc}
+              title={project.title}
+              onLoad={() => setLoaded(true)}
+              className={`w-full h-full border-0 transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
+              scrolling="no"
+              loading="lazy"
+            />
+          )}
         </div>
         <LiquidHeart />
 
