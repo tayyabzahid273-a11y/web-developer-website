@@ -27,7 +27,7 @@ function LiquidHeart() {
 function ProjectCard({ project, onOpen }) {
   // Card previews are static screenshots of each demo, not live iframes:
   // iframe previews rendered as a grey broken-file box on mobile Chrome.
-  // The live demo still opens in the modal on tap.
+  // The live demo opens full-page in a new tab on tap.
   const thumbSrc = project.demoUrl.replace("/demos/", "/demo-thumbs/").replace(/\.html$/, ".svg");
   return (
     <motion.article
@@ -83,6 +83,10 @@ function ProjectCard({ project, onOpen }) {
         <p className="mt-1 text-xs leading-relaxed text-ink/60 line-clamp-2 sm:text-sm flex-1">
           {project.desc}
         </p>
+        <Link to={`/project/${project.id}`} onClick={(e) => e.stopPropagation()}
+          className="mt-3 inline-flex w-fit rounded-full bg-terracotta-500 px-4 py-1.5 text-xs font-semibold text-cream-50 transition-colors hover:bg-terracotta-600">
+          Project details
+        </Link>
       </div>
     </motion.article>
   );
@@ -90,61 +94,18 @@ function ProjectCard({ project, onOpen }) {
 
 export default function Portfolio() {
   const [active, setActive] = useState("All");
-  // `selectedDemo` holds the project being previewed in the modal. Derived from
-  // the projects data so the modal always reflects the current dataset.
-  const [selectedId, setSelectedId] = useState(null);
-  const selectedDemo = projects.find((p) => p.id === selectedId) ?? null;
+  // Demos open full-page in a new tab: the modal iframe rendered as a grey
+  // broken-file box on mobile Chrome, even though demo URLs return 200.
+  const openDemo = (project) =>
+    window.open(project.demoUrl.replace(/\.html$/, ""), "_blank", "noopener,noreferrer");
 
   const filtered = active === "All" ? projects : projects.filter((p) => p.category === active);
 
   return (
     <div className="bg-cream-100 min-h-screen w-full max-w-full overflow-x-hidden relative">
       
-      {/* MODAL POPUP (FIXED PATH) */}
-      <AnimatePresence>
-        {selectedDemo && (
-          <motion.div 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }} 
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/80 p-2 sm:p-6 backdrop-blur-sm"
-          >
-            <motion.div
-              layoutId={`project-card-${selectedDemo.id}`}
-              transition={{ type: "spring", stiffness: 260, damping: 30 }}
-              className="relative w-full max-w-6xl h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col"
-            >
-              <div className="flex items-center justify-between px-4 py-3 bg-cream-50 border-b border-blush-100">
-                <h3 className="font-heading font-semibold text-lg">{selectedDemo.title} - Live Preview</h3>
-                <div className="flex items-center gap-2">
-                  <Link
-                    to={`/project/${selectedDemo.id}`}
-                    className="rounded-full bg-terracotta-500 px-4 py-1.5 text-xs font-semibold text-cream-50 transition-colors hover:bg-terracotta-600 sm:text-sm"
-                  >
-                    Project details
-                  </Link>
-                  <button 
-                    onClick={() => setSelectedId(null)} 
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-blush-100 text-ink hover:bg-terracotta-500 hover:text-white transition-colors"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-              
-              <div className="flex-1 w-full bg-gray-100">
-                <iframe 
-                  src={window.location.origin + selectedDemo.demoUrl.replace(/\.html$/, "")} 
-                  title={selectedDemo.title} 
-                  className="w-full h-full border-0"
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      <motion.div animate={selectedDemo ? { scale: 0.92, opacity: 0.55, filter: "blur(2px)" } : { scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.35, ease }} className="origin-top">
+      <motion.div className="origin-top">
       {/* HERO */}
       <section className="relative overflow-hidden bg-gradient-to-b from-blush-50 via-cream-100 to-cream-100 pb-12 pt-28 sm:pb-16 sm:pt-40">
         <div className="relative mx-auto max-w-3xl px-6 text-center z-10">
@@ -153,7 +114,7 @@ export default function Portfolio() {
             Beautiful Websites & <br className="hidden sm:block"/> <span className="italic text-terracotta-500">Live Demos</span>
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-ink/70 max-w-xl mx-auto sm:mt-6 sm:text-lg">
-            Click on any card to preview the real website inside our platform.
+            Tap any card to open the live demo website.
           </p>
         </div>
       </section>
@@ -181,7 +142,7 @@ export default function Portfolio() {
           <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 w-full">
             <AnimatePresence mode="popLayout">
               {filtered.map((p) => (
-                <ProjectCard key={p.id} project={p} onOpen={(project) => setSelectedId(project.id)} />
+                <ProjectCard key={p.id} project={p} onOpen={openDemo} />
               ))}
             </AnimatePresence>
           </motion.div>
